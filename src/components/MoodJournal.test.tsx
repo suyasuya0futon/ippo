@@ -121,6 +121,6 @@ describe("調子投稿の画面操作", () => {
     await click(container.querySelector(".mood-chart-point"));
     expect(onEdit).toHaveBeenLastCalledWith(entry.id);
     await click(container.querySelector(".mood-history-entry"));
-    expect(onEdit).toHaveBeenLastCalledWith(second.id);
+    expect(onEdit).toHaveBeenLastCalledWith(entry.id);
   });
 });

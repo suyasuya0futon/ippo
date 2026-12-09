@@ -72,7 +72,7 @@ export function MoodTimeline({ entries, onEdit }: { entries: MoodEntry[]; onEdit
     <p className="donebook-hint">線は投稿の間を結ぶ目安です。記録のない時間の調子は補いません。</p>
     {entries.some((entry) => !entry.recordedAt) && <p className="donebook-hint">以前の日別記録は「時刻未記録」で残しています。編集から時刻を追加できます。</p>}
     {sorted.length > 0 && <div className="mood-history" aria-label="調子の投稿履歴">
-      {[...sorted].reverse().map((entry) => <button key={entry.id} className="mood-history-entry" type="button" onClick={() => onEdit(entry.id)}>
+      {sorted.map((entry) => <button key={entry.id} className="mood-history-entry" type="button" onClick={() => onEdit(entry.id)}>
         <DayConditionIcon condition={entry.condition} />
         <span className="mood-history-body"><span className="mood-history-heading">{entry.recordedAt ? localTime(entry.recordedAt) : "時刻未記録"}{"　"}{conditionLabel(entry.condition)}</span>
           {entry.note && <span className="mood-history-note">{entry.note}</span>}</span>
