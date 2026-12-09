@@ -1015,8 +1015,6 @@ select {
 .donebook-cell-meta { font-size: 9px; line-height: 1.2; color: #5b7d93; overflow-wrap: anywhere; }
 .donebook-hint { margin: 10px 0; font-size: 12px; line-height: 1.6; color: #5b7d93; }
 .donebook-label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 8px; color: #5b7d93; }
-.donebook-note { padding-bottom: 12px; border-bottom: 1px dashed #c2d4e1; }
-.donebook-note textarea { resize: vertical; min-height: 80px; }
 .donebook-actions { margin-top: 8px; }
 .donebook-actions > .donebook-hint { flex: 1; }
 .donebook-actions > input { flex: 1; min-width: 0; }
@@ -1027,6 +1025,42 @@ select {
 .donebook-tags > button { border-radius: 999px; }
 .donebook-entry-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .donebook button:focus-visible { outline: 2px solid #5b7d93; outline-offset: 2px; }
+
+.mood-post { padding-bottom: 12px; border-bottom: 1px dashed #c2d4e1; }
+.mood-post-result { font-size: 12px; line-height: 1.6; color: #5b7d93; margin-bottom: 8px; }
+.mood-chart { display: grid; grid-template-columns: 60px minmax(0, 1fr); padding: 8px 0; }
+.mood-chart-labels, .mood-chart-plot { position: relative; height: 240px; margin-top: 16px; margin-bottom: 24px; }
+.mood-chart-labels > span { position: absolute; right: 4px; transform: translateY(-50%); font-size: 11px; color: #5b7d93; }
+.mood-chart-plot { margin-left: 16px; margin-right: 16px; }
+.mood-chart-lines { position: absolute; width: 100%; height: 100%; overflow: visible; }
+.mood-chart-grid { stroke: #c2d4e1; stroke-width: 1; stroke-dasharray: 3 4; }
+.mood-chart-connection { stroke: #8baabd; stroke-width: 1.5; }
+.mood-chart-point { position: absolute; width: 34px; height: 34px; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; background: #f5f9fc; color: #5b7d93; border: 1px solid #c2d4e1; border-radius: 50%; padding: 2px; cursor: pointer; }
+.mood-chart-point .day-condition-icon { width: 28px; height: 24px; }
+.mood-chart-hour { position: absolute; bottom: -26px; transform: translateX(-50%); white-space: nowrap; font-size: 10px; color: #5b7d93; }
+.mood-chart-empty { position: absolute; inset: 30% 0 auto; text-align: center; font-size: 12px; line-height: 1.8; color: #5b7d93; pointer-events: none; }
+.mood-history { border-top: 1px dashed #c2d4e1; }
+.mood-history-entry { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 0; text-align: left; border: 0; border-bottom: 1px dashed #c2d4e1; background: transparent; color: #3b4a54; cursor: pointer; }
+.mood-history-entry > .day-condition-icon { color: #5b7d93; }
+.mood-history-body { flex: 1; min-width: 0; }
+.mood-history-heading { display: block; font-size: 13px; }
+.mood-history-note { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.7; margin-top: 4px; user-select: text; }
+.mood-history-edit { font-size: 11px; color: #5b7d93; flex-shrink: 0; }
+.mood-legacy-note p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.7; user-select: text; }
+.mood-editor { width: min(440px, calc(100% - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: #eaf1f7; color: var(--text); }
+.mood-editor::backdrop { background: #263b4a66; }
+.mood-editor h3 { margin: 0 0 12px; color: #5b7d93; font-size: 17px; }
+.mood-editor fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.mood-editor-datetime { display: flex; gap: 10px; margin-top: 14px; }
+.mood-editor-datetime label { flex: 1; min-width: 0; font-size: 12px; color: #5b7d93; }
+.mood-editor-datetime input { display: block; width: 100%; min-width: 0; margin-top: 6px; padding: 10px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; }
+.mood-editor textarea { resize: vertical; }
+.mood-editor .donebook-actions { justify-content: flex-end; }
+.mood-editor .mood-delete { margin-top: 16px; color: #8b514c; }
+.mood-delete-confirm { margin-top: 16px; border-top: 1px dashed #c2d4e1; font-size: 13px; }
+.mood-delete-confirm .btn { margin: 0 8px 0 0; }
+.mood-editor button:focus-visible { outline: 2px solid #5b7d93; outline-offset: 2px; }
+.mood-post button:disabled, .mood-editor button:disabled { opacity: .55; cursor: default; }
 
 .taskitem {
   display: flex;

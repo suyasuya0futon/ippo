@@ -64,7 +64,21 @@ create table if not exists ippo.day_notes (
   date date not null,
   note text not null default '',
   condition text check (condition in ('danger', 'wave', 'coping', 'calm', 'energetic')),
+  mood_migrated boolean not null default false,
   unique (user_id, date)
+);
+
+-- 時刻付きの調子投稿。時刻不明は旧日別記録の移行分に限る。
+create table if not exists ippo.mood_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  date date not null,
+  recorded_at timestamptz,
+  condition text not null check (condition in ('danger', 'wave', 'coping', 'calm', 'energetic')),
+  note text not null default '',
+  created_at timestamptz not null default now(),
+  source_day_note_id uuid unique,
+  check (recorded_at is not null or source_day_note_id is not null)
 );
 
 -- ユーザー設定（フラグの自動繰り上げ判定などに使う。ユーザーごとに1件）
@@ -117,6 +131,7 @@ create index if not exists idx_items_user on ippo.items (user_id);
 create index if not exists idx_steps_item on ippo.steps (item_id);
 create index if not exists idx_today_user_date on ippo.today_items (user_id, date);
 create index if not exists idx_logs_user_date on ippo.done_logs (user_id, date);
+create index if not exists mood_entries_user_date_idx on ippo.mood_entries (user_id, date, recorded_at);
 create index if not exists ai_realtime_sessions_started_at_idx
   on ippo.ai_realtime_sessions (started_at);
 create index if not exists ai_realtime_sessions_user_started_at_idx
@@ -136,6 +151,7 @@ alter table ippo.steps enable row level security;
 alter table ippo.today_items enable row level security;
 alter table ippo.done_logs enable row level security;
 alter table ippo.day_notes enable row level security;
+alter table ippo.mood_entries enable row level security;
 alter table ippo.user_settings enable row level security;
 alter table ippo.ai_realtime_sessions enable row level security;
 alter table ippo.ai_conversation_messages enable row level security;
@@ -160,6 +176,10 @@ create policy "own logs" on ippo.done_logs
 
 drop policy if exists "own day_notes" on ippo.day_notes;
 create policy "own day_notes" on ippo.day_notes
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own mood entries" on ippo.mood_entries;
+create policy "own mood entries" on ippo.mood_entries
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "own user_settings" on ippo.user_settings;

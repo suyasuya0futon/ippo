@@ -93,11 +93,21 @@ export interface KeepNote {
 
 export type DayCondition = "danger" | "wave" | "coping" | "calm" | "energetic";
 
-/** 日付ごとの任意の記録。調子の未入力は null。 */
+/** 旧日別記録。新規の調子投稿には MoodEntry を使う。 */
 export interface DayNote {
   date: string;
   note: string;
   condition: DayCondition | null;
+}
+
+/** その時の調子。過去の日別記録を引き継いだものだけ時刻が不明。 */
+export interface MoodEntry {
+  id: ID;
+  date: string;
+  recordedAt: string | null;
+  condition: DayCondition;
+  note: string;
+  createdAt: string;
 }
 
 /** Supabase から読み込むデータの全体 */
@@ -106,6 +116,7 @@ export interface DB {
   steps: Step[];
   doneLogs: DoneLog[];
   dayNotes: DayNote[];
+  moodEntries: MoodEntry[];
 }
 
 export const emptyDB: DB = {
@@ -113,4 +124,5 @@ export const emptyDB: DB = {
   steps: [],
   doneLogs: [],
   dayNotes: [],
+  moodEntries: [],
 };

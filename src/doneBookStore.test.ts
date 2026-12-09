@@ -1,93 +1,92 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("react", () => ({ useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot() }));
-vi.mock("./db", () => ({ saveDayNote: vi.fn(), insertLog: vi.fn(), fetchAll: vi.fn(), bulkInsert: vi.fn() }));
+vi.mock("./db", () => ({ insertMoodEntry: vi.fn(), updateMoodEntry: vi.fn(), deleteMoodEntry: vi.fn(), fetchAll: vi.fn(), bulkInsert: vi.fn() }));
 import * as remote from "./db";
-import { clearStore, hydrate, seedIfEmpty, toggleDayCondition, updateDayNote, useStore } from "./store";
-import { emptyDB, type DB, type DayCondition } from "./types";
+import { clearStore, editMood, hydrate, postMood, removeMood, seedIfEmpty, useStore } from "./store";
+import { emptyDB, type DayCondition } from "./types";
+import { representativeCondition } from "./doneBook";
 
-const date = "2026-01-02";
 beforeEach(() => {
   clearStore();
   vi.resetAllMocks();
-  vi.mocked(remote.saveDayNote).mockResolvedValue(true);
-  vi.mocked(remote.insertLog).mockResolvedValue(true);
+  vi.mocked(remote.insertMoodEntry).mockResolvedValue(true);
+  vi.mocked(remote.updateMoodEntry).mockResolvedValue(true);
+  vi.mocked(remote.deleteMoodEntry).mockResolvedValue(true);
 });
 
-describe("きろく帳の保存", () => {
-  it.each<DayCondition>(["danger", "wave", "coping", "calm", "energetic"])("5段階の %s を記録・解除し、メモを保持する", async (condition) => {
-    await updateDayNote(date, { note: "その日のメモ" });
-    await toggleDayCondition(date, condition);
-    expect(remote.saveDayNote).toHaveBeenLastCalledWith({ date, note: "その日のメモ", condition });
-    expect(useStore().dayNotes[0].condition).toBe(condition);
-    await toggleDayCondition(date, condition);
-    expect(useStore().dayNotes[0]).toEqual({ date, note: "その日のメモ", condition: null });
+describe("時刻付きの調子投稿", () => {
+  it.each<DayCondition>(["danger", "wave", "coping", "calm", "energetic"])("%s を時刻付きで投稿でき、同じボタンも別件になる", async (condition) => {
+    const first = await postMood(condition, "2026-12-09");
+    const second = await postMood(condition, "2026-12-09");
+    expect(first).toBeTruthy();
+    expect(second).not.toBe(first);
+    expect(useStore().moodEntries).toHaveLength(2);
+    expect(useStore().moodEntries[0]).toMatchObject({ date: "2026-12-09", condition, note: "" });
+    expect(useStore().moodEntries[0].recordedAt).toBeTruthy();
   });
-  it("過去の日の調子を切り替え・解除し、ひとことを保持する", async () => {
-    await updateDayNote(date, { note: "ゆっくり休んだ" });
-    await toggleDayCondition(date, "wave");
-    expect(useStore().dayNotes[0]).toEqual({ date, note: "ゆっくり休んだ", condition: "wave" });
-    await toggleDayCondition(date, "calm");
-    expect(useStore().dayNotes[0].condition).toBe("calm");
-    await toggleDayCondition(date, "calm");
-    expect(remote.saveDayNote).toHaveBeenLastCalledWith({ date, note: "ゆっくり休んだ", condition: null });
-    await updateDayNote(date, { note: "" });
-    expect(useStore().dayNotes[0]).toEqual({ date, note: "", condition: null });
+  it("編集で日時を勝手に変えず、調子と文章だけ修正する", async () => {
+    const id = (await postMood("wave"))!;
+    const original = useStore().moodEntries[0];
+    expect(await editMood(id, { condition: "calm", note: "少し落ち着いた" })).toBe(true);
+    expect(useStore().moodEntries[0]).toEqual({ ...original, condition: "calm", note: "少し落ち着いた" });
   });
-  it("調子だけ・メモだけを独立して保存する", async () => {
-    await toggleDayCondition(date, "wave");
-    await updateDayNote(date, { note: "ひとこと" });
-    await updateDayNote(date, { note: "" });
-    expect(useStore().dayNotes[0]).toEqual({ date, note: "", condition: "wave" });
-    await toggleDayCondition(date, "wave");
-    await updateDayNote(date, { note: "メモだけ" });
-    expect(useStore().dayNotes[0].condition).toBeNull();
+  it("記録日時を別日に移動でき、集計対象の日も変わる", async () => {
+    const id = (await postMood("wave"))!;
+    const recordedAt = new Date(2026, 11, 8, 21, 15).toISOString();
+    expect(await editMood(id, { date: "2026-12-08", recordedAt, condition: "danger", note: "夜につらかった" })).toBe(true);
+    expect(useStore().moodEntries[0]).toMatchObject({ date: "2026-12-08", recordedAt, condition: "danger" });
+    expect(await editMood(id, { date: "2026-12-07", recordedAt, condition: "calm", note: "" })).toBe(false);
+    expect(await editMood(id, { recordedAt: null, condition: "calm", note: "" })).toBe(false);
   });
-  it("連続タップを即反映し、保存は順番に送る", async () => {
+  it("保存・修正・削除の失敗で記録を失わない", async () => {
+    vi.mocked(remote.insertMoodEntry).mockResolvedValueOnce(false);
+    expect(await postMood("danger")).toBeNull();
+    expect(useStore().moodEntries).toHaveLength(0);
+    const id = (await postMood("wave"))!;
+    const original = structuredClone(useStore().moodEntries);
+    vi.mocked(remote.updateMoodEntry).mockResolvedValueOnce(false);
+    expect(await editMood(id, { condition: "energetic", note: "失敗" })).toBe(false);
+    vi.mocked(remote.deleteMoodEntry).mockResolvedValueOnce(false);
+    expect(await removeMood(id)).toBe(false);
+    expect(useStore().moodEntries).toEqual(original);
+    expect(await removeMood(id)).toBe(true);
+    expect(representativeCondition(useStore().moodEntries)).toBeNull();
+  });
+  it("ログアウト後に保留中の投稿を戻さない", async () => {
     let finish!: (ok: boolean) => void;
-    vi.mocked(remote.saveDayNote).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    const first = toggleDayCondition(date, "wave");
-    const second = toggleDayCondition(date, "wave");
-    expect(useStore().dayNotes[0].condition).toBeNull();
-    await Promise.resolve();
-    expect(remote.saveDayNote).toHaveBeenCalledTimes(1);
+    vi.mocked(remote.insertMoodEntry).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    const saving = postMood("wave");
+    clearStore();
     finish(true);
-    await Promise.all([first, second]);
-    expect(remote.saveDayNote).toHaveBeenLastCalledWith({ date, note: "", condition: null });
+    expect(await saving).toBeNull();
+    expect(useStore().moodEntries).toHaveLength(0);
   });
-  it("保存失敗は成功扱いせず、最後に保存できた記録へ戻す", async () => {
-    await updateDayNote(date, { note: "保存済み" });
-    vi.mocked(remote.saveDayNote).mockResolvedValue(false);
-    const first = toggleDayCondition(date, "wave");
-    const second = updateDayNote(date, { note: "失敗するメモ" });
-    expect(await first).toBe(false);
-    expect(await second).toBe(false);
-    expect(useStore().dayNotes[0]).toEqual({ date, note: "保存済み", condition: null });
-  });
-  it("既存メモと完了履歴を再読込し、タスクが空でも初期データで上書きしない", async () => {
-    const saved: DB = { ...structuredClone(emptyDB),
-      dayNotes: [{ date, note: "以前のメモ", condition: null }],
-      doneLogs: [{ id: "old", refId: "deleted", refType: "item", date, title: "以前できたこと", tag: null, doneAt: "2026-01-02T10:00:00Z" }] };
+  it("移行済みの時刻不明の投稿と旧メモ・完了履歴を保持し、再読込する", async () => {
+    const saved = structuredClone(emptyDB);
+    saved.dayNotes.push({ date: "2026-12-08", note: "メモのみ", condition: null });
+    saved.moodEntries.push({ id: "old", date: "2026-12-08", condition: "wave", note: "以前のメモ", recordedAt: null, createdAt: "2026-12-09T00:00:00Z" });
+    saved.doneLogs.push({ id: "done", refId: "deleted", refType: "item", date: "2026-12-08", title: "以前の完了", tag: null, doneAt: "2026-12-08T00:00:00Z" });
     vi.mocked(remote.fetchAll).mockResolvedValue(saved);
     await hydrate();
     await seedIfEmpty();
     expect(remote.bulkInsert).not.toHaveBeenCalled();
-    await toggleDayCondition(date, "wave");
+    expect(await editMood("old", { condition: "coping", note: "修正" })).toBe(true);
+    expect(useStore().moodEntries[0].recordedAt).toBeNull();
+    expect(useStore().dayNotes).toEqual(saved.dayNotes);
     expect(useStore().doneLogs).toEqual(saved.doneLogs);
     vi.mocked(remote.fetchAll).mockResolvedValue(structuredClone(useStore()));
     clearStore();
     await hydrate();
-    expect(useStore().dayNotes[0]).toEqual({ date, note: "以前のメモ", condition: "wave" });
+    expect(useStore().moodEntries[0].condition).toBe("coping");
   });
-  it("ログアウト後に保留中の記録を復元・送信しない", async () => {
+  it("同じ投稿の編集と削除を並行送信しない", async () => {
+    const id = (await postMood("wave"))!;
     let finish!: (ok: boolean) => void;
-    vi.mocked(remote.saveDayNote).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    const first = toggleDayCondition(date, "wave");
-    const second = updateDayNote(date, { note: "前のユーザー" });
-    await Promise.resolve();
-    clearStore();
-    finish(false);
-    await Promise.all([first, second]);
-    expect(useStore().dayNotes).toEqual([]);
-    expect(remote.saveDayNote).toHaveBeenCalledTimes(1);
+    vi.mocked(remote.updateMoodEntry).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    const editing = editMood(id, { condition: "calm", note: "編集中" });
+    expect(await removeMood(id)).toBe(false);
+    expect(remote.deleteMoodEntry).not.toHaveBeenCalled();
+    finish(true);
+    expect(await editing).toBe(true);
   });
 });

@@ -12,13 +12,14 @@ import {
   type Bucket,
   type Step,
   type DoneLog,
-  type DayNote,
   type DayCondition,
+  type MoodEntry,
 } from "./types";
 import { seedDB } from "./seed";
 import * as remote from "./db";
 import { ALL_REPEAT_DAYS } from "./recurrence";
 import { canonicalTag, sortTagsByUsage } from "./tags";
+import { DAY_CONDITIONS, moodTimestamp } from "./doneBook";
 
 let db: DB = structuredClone(emptyDB);
 let storeGeneration = 0;
@@ -60,7 +61,7 @@ export async function hydrate() {
 
 /** まだ何も無ければ、初期データをアップロードする */
 export async function seedIfEmpty() {
-  if (db.items.length || db.steps.length || db.doneLogs.length || db.dayNotes.length) return;
+  if (db.items.length || db.steps.length || db.doneLogs.length || db.dayNotes.length || db.moodEntries.length) return;
   const initial = seedDB();
   await remote.bulkInsert(initial);
   db = initial;
@@ -70,8 +71,7 @@ export async function seedIfEmpty() {
 /** ログアウト時にメモリを空にする */
 export function clearStore() {
   storeGeneration++;
-  daySaves.clear();
-  dayVersions.clear();
+  moodWrites.clear();
   db = structuredClone(emptyDB);
   emit();
 }
@@ -537,37 +537,46 @@ export function doneCountByDate(d: DB): Record<string, number> {
   return counts;
 }
 
-// 日付単位で保存を直列化し、連続タップの応答順で古い値が残るのを防ぐ。
-const daySaves = new Map<string, { tail: Promise<boolean>; confirmed: DayNote | undefined }>();
-const dayVersions = new Map<string, number>();
+const moodWrites = new Set<string>();
 
-export function updateDayNote(date: string, patch: Partial<Pick<DayNote, "note" | "condition">>): Promise<boolean> {
-  const previous = db.dayNotes.find((entry) => entry.date === date);
-  const next: DayNote = { date, note: "", condition: null, ...previous, ...patch };
+/** クリックごとに別の投稿を作る。同じ調子でも解除・上書きしない。 */
+export async function postMood(condition: DayCondition, date = todayStr()): Promise<string | null> {
+  if (!DAY_CONDITIONS.some((entry) => entry.value === condition)) return null;
+  const currentTime = new Date();
+  const recordedAt = date === todayStr(currentTime) ? currentTime.toISOString() :
+    moodTimestamp(date, `${String(currentTime.getHours()).padStart(2, "0")}:${String(currentTime.getMinutes()).padStart(2, "0")}`);
+  if (!recordedAt) return null;
+  const entry: MoodEntry = { id: uid(), date, recordedAt, condition, note: "", createdAt: now() };
   const generation = storeGeneration;
-  const version = (dayVersions.get(date) ?? 0) + 1;
-  dayVersions.set(date, version);
-  optimistic((d) => { d.dayNotes = [...d.dayNotes.filter((entry) => entry.date !== date), next]; });
-  const queue = daySaves.get(date) ?? { tail: Promise.resolve(true), confirmed: previous };
-  const saving = queue.tail.then(async () => {
-    if (generation !== storeGeneration) return false;
-    const ok = await remote.saveDayNote(next);
-    if (ok) queue.confirmed = next;
-    if (!ok && generation === storeGeneration && dayVersions.get(date) === version) {
-      optimistic((d) => {
-        d.dayNotes = d.dayNotes.filter((entry) => entry.date !== date);
-        if (queue.confirmed) d.dayNotes.push(queue.confirmed);
-      });
-    }
-    return ok;
-  });
-  queue.tail = saving;
-  daySaves.set(date, queue);
-  void saving.finally(() => { if (daySaves.get(date) === queue && queue.tail === saving) daySaves.delete(date); });
-  return saving;
+  if (!await remote.insertMoodEntry(entry) || generation !== storeGeneration) return null;
+  optimistic((d) => d.moodEntries.push(entry));
+  return entry.id;
 }
 
-export function toggleDayCondition(date: string, condition: DayCondition): Promise<boolean> {
-  const current = db.dayNotes.find((entry) => entry.date === date)?.condition;
-  return updateDayNote(date, { condition: current === condition ? null : condition });
+/** 記録日時を渡さなければ、その投稿の元の時刻を保つ。 */
+export async function editMood(id: string, patch: Pick<MoodEntry, "condition" | "note"> & Partial<Pick<MoodEntry, "date" | "recordedAt">>): Promise<boolean> {
+  const current = db.moodEntries.find((entry) => entry.id === id);
+  if (!current || moodWrites.has(id) || !DAY_CONDITIONS.some((entry) => entry.value === patch.condition)) return false;
+  const entry = { ...current, ...patch };
+  if (!moodTimestamp(entry.date, "12:00")) return false;
+  if (entry.recordedAt && (Number.isNaN(Date.parse(entry.recordedAt)) || todayStr(new Date(entry.recordedAt)) !== entry.date)) return false;
+  if (!entry.recordedAt && current.recordedAt) return false;
+  const generation = storeGeneration;
+  moodWrites.add(id);
+  try {
+    if (!await remote.updateMoodEntry(entry) || generation !== storeGeneration) return false;
+    optimistic((d) => { d.moodEntries = d.moodEntries.map((value) => value.id === id ? entry : value); });
+    return true;
+  } finally { if (generation === storeGeneration) moodWrites.delete(id); }
+}
+
+export async function removeMood(id: string): Promise<boolean> {
+  if (!db.moodEntries.some((entry) => entry.id === id) || moodWrites.has(id)) return false;
+  const generation = storeGeneration;
+  moodWrites.add(id);
+  try {
+    if (!await remote.deleteMoodEntry(id) || generation !== storeGeneration) return false;
+    optimistic((d) => { d.moodEntries = d.moodEntries.filter((entry) => entry.id !== id); });
+    return true;
+  } finally { if (generation === storeGeneration) moodWrites.delete(id); }
 }

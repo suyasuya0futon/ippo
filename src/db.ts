@@ -12,6 +12,7 @@ import {
   type Step,
   type DoneLog,
   type DayNote,
+  type MoodEntry,
   type IppoConversationMessage,
 } from "./types";
 import { ALL_REPEAT_DAYS, WEEKDAY_REPEAT_DAYS } from "./recurrence";
@@ -174,11 +175,12 @@ async function fetchAllRows(table: string): Promise<unknown[]> {
 
 export async function fetchAll(): Promise<DB> {
   const db: DB = structuredClone(emptyDB);
-  const [items, steps, logs, notes] = await Promise.all([
+  const [items, steps, logs, notes, moods] = await Promise.all([
     fetchAllRows("items"),
     fetchAllRows("steps"),
     fetchAllRows("done_logs"),
     fetchAllRows("day_notes"),
+    fetchAllRows("mood_entries"),
   ]);
   db.items = items.map((r) => toItem(r as ItemRow));
   db.steps = steps.map((r) => toStep(r as StepRow));
@@ -186,6 +188,10 @@ export async function fetchAll(): Promise<DB> {
   db.dayNotes = notes.map((r) => {
     const row = r as DayNote;
     return { date: row.date, note: row.note, condition: row.condition ?? null };
+  });
+  db.moodEntries = moods.map((row) => {
+    const r = row as { id: string; date: string; recorded_at: string | null; condition: MoodEntry["condition"]; note: string; created_at: string };
+    return { id: r.id, date: r.date, recordedAt: r.recorded_at, condition: r.condition, note: r.note, createdAt: r.created_at };
   });
   return db;
 }
@@ -248,15 +254,33 @@ export async function insertLog(l: DoneLog) {
   }
 }
 
-export async function saveDayNote(note: DayNote): Promise<boolean> {
+const moodRow = (entry: MoodEntry) => ({
+  id: entry.id, date: entry.date, recorded_at: entry.recordedAt,
+  condition: entry.condition, note: entry.note, created_at: entry.createdAt,
+});
+
+export async function insertMoodEntry(entry: MoodEntry): Promise<boolean> {
   try {
-    const { error } = await supabase.from("day_notes").upsert(note, { onConflict: "user_id,date" });
-    warn("saveDayNote", error);
+    const { error } = await supabase.from("mood_entries").insert(moodRow(entry)).select("id").single();
+    warn("insertMoodEntry", error);
     return !error;
-  } catch (error) {
-    warn("saveDayNote", error);
-    return false;
-  }
+  } catch (error) { warn("insertMoodEntry", error); return false; }
+}
+
+export async function updateMoodEntry(entry: MoodEntry): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("mood_entries").update(moodRow(entry)).eq("id", entry.id).select("id").single();
+    warn("updateMoodEntry", error);
+    return !error;
+  } catch (error) { warn("updateMoodEntry", error); return false; }
+}
+
+export async function deleteMoodEntry(id: string): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("mood_entries").delete().eq("id", id).select("id").single();
+    warn("deleteMoodEntry", error);
+    return !error;
+  } catch (error) { warn("deleteMoodEntry", error); return false; }
 }
 export async function deleteLog(id: string) {
   warn("deleteLog", (await supabase.from("done_logs").delete().eq("id", id)).error);
