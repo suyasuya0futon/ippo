@@ -1009,7 +1009,7 @@ select {
 .donebook-cell--selected { border-color: #5b7d93; background: #fff; box-shadow: inset 0 0 0 1px #5b7d93; }
 .donebook-mark { display: flex; align-items: center; justify-content: center; width: 100%; height: 28px; color: #5b7d93; }
 .day-condition-icon { display: block; flex-shrink: 0; width: 40px; max-width: 100%; height: 28px; }
-.donebook-legend { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 4px; margin-top: 12px; color: #5b7d93; font-size: clamp(10px, 2.8vw, 11px); }
+.donebook-legend { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 4px; margin: 12px 0 8px; color: #5b7d93; font-size: clamp(10px, 2.8vw, 11px); }
 .donebook-legend > span { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .donebook-legend .day-condition-icon { width: 22px; height: 18px; }
 .donebook-cell-meta { font-size: 9px; line-height: 1.2; color: #5b7d93; overflow-wrap: anywhere; }

@@ -52,6 +52,11 @@ export default function DoneBookScreen() {
           <button className="btn" aria-label="次の月" onClick={() => setSelected(moveMonth(selected, 1))}>›</button>
           <button className="btn btn--small" onClick={() => setSelected(today)}>今日</button>
         </div>
+        <div className="donebook-legend">
+          {DAY_CONDITIONS.map(({ value, label }) => <span key={value}>
+            <DayConditionIcon condition={value} />{label}
+          </span>)}
+        </div>
         <div className="donebook-grid">
           {DOW.map((day) => <span className="donebook-weekday" key={day}>{day}</span>)}
           {monthCells(selected).map((date, index) => {
@@ -73,12 +78,6 @@ export default function DoneBookScreen() {
             );
           })}
         </div>
-        <div className="donebook-legend">
-          {DAY_CONDITIONS.map(({ value, label }) => <span key={value}>
-            <DayConditionIcon condition={value} />{label}
-          </span>)}
-        </div>
-        <p className="donebook-hint">印はその日いちばん多い調子。同数なら最後の投稿を表示します。</p>
       </section>
 
       <section className="donebook-day" aria-label="選択日の記録">
