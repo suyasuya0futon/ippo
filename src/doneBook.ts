@@ -2,9 +2,9 @@ import type { DayCondition, MoodEntry } from "./types";
 
 export const DAY_CONDITIONS: { value: DayCondition; label: string }[] = [
   { value: "danger", label: "危険" },
-  { value: "wave", label: "きびしい" },
+  { value: "wave", label: "厳しい" },
   { value: "coping", label: "耐えてる" },
-  { value: "calm", label: "おだやか" },
+  { value: "calm", label: "穏やか" },
   { value: "energetic", label: "元気" },
 ];
 

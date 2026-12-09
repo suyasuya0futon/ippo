@@ -15,7 +15,7 @@ beforeEach(() => {
 
 describe("きろく帳の表示", () => {
   it.each<[DayCondition, string]>([
-    ["danger", "危険"], ["wave", "きびしい"], ["coping", "耐えてる"], ["calm", "おだやか"], ["energetic", "元気"],
+    ["danger", "危険"], ["wave", "厳しい"], ["coping", "耐えてる"], ["calm", "穏やか"], ["energetic", "元気"],
   ])("%s の投稿が1件でも、カレンダーと時間軸に表示する", (condition, label) => {
     state.db!.moodEntries.push({ id: "mood", date: "2026-12-09", recordedAt: new Date(2026, 11, 9, 21, 15).toISOString(), condition, note: "そのときの気持ち", createdAt: "2026-12-09T12:15:00Z" });
     const html = renderToStaticMarkup(<DoneBookScreen />);

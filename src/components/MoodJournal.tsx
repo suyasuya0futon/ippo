@@ -49,7 +49,7 @@ export function MoodTimeline({ entries, onEdit }: { entries: MoodEntry[]; onEdit
   const levels = [...DAY_CONDITIONS].reverse();
   return <>
     <h4 className="donebook-label">1日のうつりかわり</h4>
-    <div className="mood-chart" role="group" aria-label="横軸は0時から24時、縦軸は下から危険、きびしい、耐えてる、おだやか、元気。アイコンを押すと投稿を編集できます。">
+    <div className="mood-chart" role="group" aria-label="横軸は0時から24時、縦軸は下から危険、厳しい、耐えてる、穏やか、元気。アイコンを押すと投稿を編集できます。">
       <div className="mood-chart-labels" aria-hidden="true">
         {levels.map(({ value, label }, index) => <span key={value} style={{ top: `${index * 25}%` }}>{label}</span>)}
       </div>

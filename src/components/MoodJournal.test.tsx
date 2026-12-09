@@ -46,8 +46,8 @@ describe("調子投稿の画面操作", () => {
     });
     await act(async () => root.render(<MoodPost date="2026-12-09" onEdit={onEdit} />));
     expect(container.querySelector("textarea")).toBeNull();
-    await click(container.querySelector('[aria-label="きびしい"]'));
-    await click(container.querySelector('[aria-label="きびしい"]'));
+    await click(container.querySelector('[aria-label="厳しい"]'));
+    await click(container.querySelector('[aria-label="厳しい"]'));
     expect(state.post).toHaveBeenCalledTimes(2);
     expect(state.post).toHaveBeenLastCalledWith("wave", "2026-12-09");
     await click(button("ひとことを添える・編集"));
@@ -67,7 +67,7 @@ describe("調子投稿の画面操作", () => {
     const onSaved = vi.fn();
     await act(async () => root.render(<MoodEntryEditor entry={entry} onClose={vi.fn()} onSaved={onSaved} />));
     expect(container.querySelector("dialog")!.open).toBe(true);
-    await click(container.querySelector('[aria-label="おだやか"]'));
+    await click(container.querySelector('[aria-label="穏やか"]'));
     await fill(container.querySelector("textarea"), "少し落ち着いた");
     await click(button("保存"));
     expect(state.edit).toHaveBeenCalledWith("entry", { condition: "calm", note: "少し落ち着いた", date: entry.date, recordedAt: entry.recordedAt });
