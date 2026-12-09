@@ -540,13 +540,13 @@ export function doneCountByDate(d: DB): Record<string, number> {
 const moodWrites = new Set<string>();
 
 /** クリックごとに別の投稿を作る。同じ調子でも解除・上書きしない。 */
-export async function postMood(condition: DayCondition, date = todayStr()): Promise<string | null> {
+export async function postMood(condition: DayCondition, date = todayStr(), details?: { time: string; note?: string }): Promise<string | null> {
   if (!DAY_CONDITIONS.some((entry) => entry.value === condition)) return null;
   const currentTime = new Date();
-  const recordedAt = date === todayStr(currentTime) ? currentTime.toISOString() :
-    moodTimestamp(date, `${String(currentTime.getHours()).padStart(2, "0")}:${String(currentTime.getMinutes()).padStart(2, "0")}`);
+  const recordedAt = details ? moodTimestamp(date, details.time) :
+    date === todayStr(currentTime) ? currentTime.toISOString() : null;
   if (!recordedAt) return null;
-  const entry: MoodEntry = { id: uid(), date, recordedAt, condition, note: "", createdAt: now() };
+  const entry: MoodEntry = { id: uid(), date, recordedAt, condition, note: details?.note ?? "", createdAt: now() };
   const generation = storeGeneration;
   if (!await remote.insertMoodEntry(entry) || generation !== storeGeneration) return null;
   optimistic((d) => d.moodEntries.push(entry));

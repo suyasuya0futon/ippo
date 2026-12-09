@@ -13,6 +13,8 @@ const entry: MoodEntry = { id: "entry", date: "2026-12-09", recordedAt: new Date
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 9, 12));
   state.db = structuredClone(emptyDB);
   state.edit.mockResolvedValue(true);
   state.remove.mockResolvedValue(true);
@@ -21,7 +23,7 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
+afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.useRealTimers(); });
 async function click(button: Element | null) {
   expect(button).not.toBeNull();
   await act(async () => { (button as HTMLButtonElement).click(); });
@@ -37,6 +39,51 @@ async function fill(element: HTMLInputElement | HTMLTextAreaElement | null, valu
 function button(text: string) { return [...container.querySelectorAll("button")].find((value) => value.textContent === text) ?? null; }
 
 describe("調子投稿の画面操作", () => {
+  it("過去の日は時刻が空欄の入力画面を開き、キャンセルでは投稿しない", async () => {
+    await act(async () => root.render(<MoodPost date="2026-12-08" onEdit={vi.fn()} />));
+    await click(container.querySelector('[aria-label="耐えてる"]'));
+    expect(state.post).not.toHaveBeenCalled();
+    expect(container.querySelector("dialog")!.open).toBe(true);
+    const time = container.querySelector<HTMLInputElement>('input[type="time"]')!;
+    expect(time.value).toBe("");
+    expect(time.required).toBe(true);
+    expect(time.validity.valueMissing).toBe(true);
+    expect(container.querySelector<HTMLInputElement>('input[type="date"]')!.value).toBe("2026-12-08");
+    expect(document.activeElement).toBe(container.querySelector('dialog [aria-label="耐えてる"]'));
+    expect(button("この投稿を削除")).toBeNull();
+    await click(button("保存"));
+    expect(state.post).not.toHaveBeenCalled();
+    await fill(time, "14:30");
+    await fill(container.querySelector("textarea"), "保存しないメモ");
+    await click(button("キャンセル"));
+    expect(container.querySelector("dialog")).toBeNull();
+    expect(state.post).not.toHaveBeenCalled();
+    expect(state.edit).not.toHaveBeenCalled();
+  });
+  it("過去の日は指定した時刻と任意の文章で新規保存する", async () => {
+    state.post.mockResolvedValue("new-past");
+    await act(async () => root.render(<MoodPost date="2026-12-08" onEdit={vi.fn()} />));
+    await click(container.querySelector('[aria-label="穏やか"]'));
+    await fill(container.querySelector('input[type="time"]'), "22:10");
+    await fill(container.querySelector("textarea"), "落ち着いた");
+    await click(button("保存"));
+    expect(state.post).toHaveBeenCalledExactlyOnceWith("calm", "2026-12-08", { time: "22:10", note: "落ち着いた" });
+    expect(state.edit).not.toHaveBeenCalled();
+    expect(container.querySelector("dialog")).toBeNull();
+  });
+  it("過去の投稿の保存失敗は入力を保持し、同じ内容で再試行できる", async () => {
+    state.post.mockResolvedValueOnce(null).mockResolvedValueOnce("retry");
+    await act(async () => root.render(<MoodPost date="2026-12-08" onEdit={vi.fn()} />));
+    await click(container.querySelector('[aria-label="厳しい"]'));
+    await fill(container.querySelector('input[type="time"]'), "09:05");
+    await click(button("保存"));
+    expect(container.querySelector<HTMLInputElement>('input[type="time"]')!.value).toBe("09:05");
+    expect(container.textContent).toContain("入力は残っています");
+    await click(button("保存"));
+    expect(state.post).toHaveBeenCalledTimes(2);
+    expect(state.post).toHaveBeenLastCalledWith("wave", "2026-12-08", { time: "09:05", note: "" });
+    expect(container.querySelector("dialog")).toBeNull();
+  });
   it("編集画面を開くと、保存済みのステータスにフォーカスする", async () => {
     await act(async () => root.render(<MoodEntryEditor entry={{ ...entry, condition: "coping", recordedAt: null }} onClose={vi.fn()} onSaved={vi.fn()} />));
     const selected = container.querySelector<HTMLButtonElement>('[aria-label="耐えてる"]');

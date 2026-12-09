@@ -21,8 +21,13 @@ export function MoodPost({ date, onEdit }: { date: string; onEdit: (id: string) 
   const [saving, setSaving] = useState(false);
   const [lastId, setLastId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [draft, setDraft] = useState<MoodEntry | null>(null);
   const latest = db.moodEntries.find((entry) => entry.id === lastId);
   async function post(condition: DayCondition) {
+    if (date !== dateKey(new Date())) {
+      setDraft({ id: "new-mood", date, condition, note: "", recordedAt: null, createdAt: new Date().toISOString() });
+      return;
+    }
     setSaving(true);
     setError("");
     const id = await postMood(condition, date);
@@ -33,12 +38,13 @@ export function MoodPost({ date, onEdit }: { date: string; onEdit: (id: string) 
   return <div className="mood-post">
     <p className="donebook-label">調子を記録する</p>
     <ConditionButtons disabled={saving} onSelect={(condition) => void post(condition)} />
-    <p className="donebook-hint">押すと1件投稿します。同じ調子も何度でも残せます。</p>
-    {date !== dateKey(new Date()) && <p className="donebook-hint">選んだ日付と現在の時刻で記録します。時刻はあとから変更できます。</p>}
+    <p className="donebook-hint">{date === dateKey(new Date()) ? "押すと1件投稿します。同じ調子も何度でも残せます。" : "調子を選び、時刻を指定して保存します。"}</p>
     <div className="mood-post-result" role="status">
       {saving ? "保存中…" : error || (latest ? `${localTime(latest.recordedAt!)}に「${conditionLabel(latest.condition)}」を記録しました。` : "")}
     </div>
     {latest && !saving && <button type="button" className="btn btn--small" onClick={() => onEdit(latest.id)}>ひとことを添える・編集</button>}
+    {draft && <MoodEntryEditor key={draft.id} entry={draft} onClose={() => setDraft(null)}
+      onCreated={setLastId} onSaved={() => setDraft(null)} />}
   </div>;
 }
 
@@ -82,8 +88,8 @@ export function MoodTimeline({ entries, onEdit }: { entries: MoodEntry[]; onEdit
   </>;
 }
 
-export function MoodEntryEditor({ entry, onClose, onSaved }: {
-  entry: MoodEntry; onClose: () => void; onSaved: (date: string) => void;
+export function MoodEntryEditor({ entry, onClose, onSaved, onCreated }: {
+  entry: MoodEntry; onClose: () => void; onSaved: (date: string) => void; onCreated?: (id: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [condition, setCondition] = useState(entry.condition);
@@ -93,6 +99,8 @@ export function MoodEntryEditor({ entry, onClose, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const isNew = !!onCreated;
+  const requiresTime = isNew || !!entry.recordedAt;
   useEffect(() => {
     dialog.current?.showModal();
     dialog.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
@@ -100,13 +108,17 @@ export function MoodEntryEditor({ entry, onClose, onSaved }: {
   async function save() {
     const unchanged = date === entry.date && time === (entry.recordedAt ? localTime(entry.recordedAt) : "");
     const recordedAt = unchanged ? entry.recordedAt : time ? moodTimestamp(date, time) : null;
-    if (!moodTimestamp(date, "12:00") || (time && !recordedAt) || (!recordedAt && entry.recordedAt)) {
+    if (!moodTimestamp(date, "12:00") || (time && !recordedAt) || (!recordedAt && requiresTime)) {
       setError("記録日時を確認してください。"); return;
     }
     setBusy(true);
-    const ok = await editMood(entry.id, { condition, note, date, recordedAt });
+    const newId = isNew ? await postMood(condition, date, { time, note }) : null;
+    const ok = isNew ? !!newId : await editMood(entry.id, { condition, note, date, recordedAt });
     setBusy(false);
-    if (ok) onSaved(date);
+    if (ok) {
+      if (newId) onCreated?.(newId);
+      onSaved(date);
+    }
     else setError("保存できませんでした。入力は残っています。もう一度お試しください。");
   }
   async function remove() {
@@ -119,7 +131,7 @@ export function MoodEntryEditor({ entry, onClose, onSaved }: {
   return <dialog ref={dialog} className="mood-editor" aria-labelledby="mood-editor-title"
     onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}>
     <form onSubmit={(event) => { event.preventDefault(); if (!busy && !deleting) void save(); }}>
-      <h3 id="mood-editor-title">そのときの記録</h3>
+      <h3 id="mood-editor-title">{isNew ? "調子を記録する" : "そのときの記録"}</h3>
       <fieldset disabled={busy}>
         <legend className="donebook-label">調子（必須）</legend>
         <ConditionButtons value={condition} disabled={busy} onSelect={setCondition} />
@@ -127,7 +139,7 @@ export function MoodEntryEditor({ entry, onClose, onSaved }: {
         <textarea id="mood-note" rows={4} value={note} placeholder="そのときの気持ちを、ここに。" onChange={(event) => setNote(event.target.value)} />
         <div className="mood-editor-datetime">
           <label>記録日<input type="date" required value={date} onChange={(event) => setDate(event.target.value)} /></label>
-          <label>時刻{!entry.recordedAt && "（任意）"}<input type="time" required={!!entry.recordedAt} value={time} onChange={(event) => setTime(event.target.value)} /></label>
+          <label>時刻{requiresTime ? "（必須）" : "（任意）"}<input type="time" required={requiresTime} value={time} onChange={(event) => setTime(event.target.value)} /></label>
         </div>
       </fieldset>
       <p className="donebook-hint" role="status">{busy ? "処理中…" : error}</p>
@@ -135,11 +147,11 @@ export function MoodEntryEditor({ entry, onClose, onSaved }: {
         <button className="btn btn--small" type="button" disabled={busy} onClick={onClose}>キャンセル</button>
         <button className="btn btn--primary" type="submit" disabled={busy || deleting}>保存</button>
       </div>
-      {deleting ? <div className="mood-delete-confirm">
+      {!isNew && (deleting ? <div className="mood-delete-confirm">
         <p>この投稿を削除しますか？</p>
         <button className="btn btn--small" type="button" disabled={busy} onClick={() => setDeleting(false)}>戻る</button>
         <button className="btn btn--small mood-delete" type="button" disabled={busy} onClick={() => void remove()}>削除する</button>
-      </div> : <button className="btn btn--small mood-delete" type="button" disabled={busy} onClick={() => setDeleting(true)}>この投稿を削除</button>}
+      </div> : <button className="btn btn--small mood-delete" type="button" disabled={busy} onClick={() => setDeleting(true)}>この投稿を削除</button>)}
     </form>
   </dialog>;
 }

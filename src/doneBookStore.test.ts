@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("react", () => ({ useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot() }));
 vi.mock("./db", () => ({ insertMoodEntry: vi.fn(), updateMoodEntry: vi.fn(), deleteMoodEntry: vi.fn(), fetchAll: vi.fn(), bulkInsert: vi.fn() }));
 import * as remote from "./db";
@@ -9,12 +9,24 @@ import { representativeCondition } from "./doneBook";
 beforeEach(() => {
   clearStore();
   vi.resetAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 9, 12));
   vi.mocked(remote.insertMoodEntry).mockResolvedValue(true);
   vi.mocked(remote.updateMoodEntry).mockResolvedValue(true);
   vi.mocked(remote.deleteMoodEntry).mockResolvedValue(true);
 });
+afterEach(() => vi.useRealTimers());
 
 describe("時刻付きの調子投稿", () => {
+  it("過去の日は時刻指定が必須で、指定した時刻と文章を保存する", async () => {
+    expect(await postMood("calm", "2026-12-08")).toBeNull();
+    expect(await postMood("calm", "2026-12-08", { time: "" })).toBeNull();
+    expect(remote.insertMoodEntry).not.toHaveBeenCalled();
+    expect(await postMood("calm", "2026-12-08", { time: "23:10", note: "その時の気持ち" })).toBeTruthy();
+    expect(useStore().moodEntries[0]).toMatchObject({
+      date: "2026-12-08", condition: "calm", note: "その時の気持ち", recordedAt: new Date(2026, 11, 8, 23, 10).toISOString(),
+    });
+  });
   it.each<DayCondition>(["danger", "wave", "coping", "calm", "energetic"])("%s を時刻付きで投稿でき、同じボタンも別件になる", async (condition) => {
     const first = await postMood(condition, "2026-12-09");
     const second = await postMood(condition, "2026-12-09");
