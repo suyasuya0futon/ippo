@@ -11,6 +11,7 @@ import {
   type Bucket,
   type Step,
   type DoneLog,
+  type DayNote,
   type IppoConversationMessage,
 } from "./types";
 import { ALL_REPEAT_DAYS, WEEKDAY_REPEAT_DAYS } from "./recurrence";
@@ -173,14 +174,19 @@ async function fetchAllRows(table: string): Promise<unknown[]> {
 
 export async function fetchAll(): Promise<DB> {
   const db: DB = structuredClone(emptyDB);
-  const [items, steps, logs] = await Promise.all([
+  const [items, steps, logs, notes] = await Promise.all([
     fetchAllRows("items"),
     fetchAllRows("steps"),
     fetchAllRows("done_logs"),
+    fetchAllRows("day_notes"),
   ]);
   db.items = items.map((r) => toItem(r as ItemRow));
   db.steps = steps.map((r) => toStep(r as StepRow));
   db.doneLogs = logs.map((r) => toLog(r as LogRow));
+  db.dayNotes = notes.map((r) => {
+    const row = r as DayNote;
+    return { date: row.date, note: row.note, condition: row.condition ?? null };
+  });
   return db;
 }
 
@@ -232,7 +238,25 @@ export async function deleteStepRow(id: string) {
 }
 
 export async function insertLog(l: DoneLog) {
-  warn("insertLog", (await supabase.from("done_logs").insert(logRow(l))).error);
+  try {
+    const { error } = await supabase.from("done_logs").insert(logRow(l));
+    warn("insertLog", error);
+    return !error;
+  } catch (error) {
+    warn("insertLog", error);
+    return false;
+  }
+}
+
+export async function saveDayNote(note: DayNote): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("day_notes").upsert(note, { onConflict: "user_id,date" });
+    warn("saveDayNote", error);
+    return !error;
+  } catch (error) {
+    warn("saveDayNote", error);
+    return false;
+  }
 }
 export async function deleteLog(id: string) {
   warn("deleteLog", (await supabase.from("done_logs").delete().eq("id", id)).error);

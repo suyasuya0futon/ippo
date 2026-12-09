@@ -91,15 +91,26 @@ export interface KeepNote {
   attachments: KeepAttachment[];
 }
 
-/** ブラウザに丸ごと保存するデータの全体 */
+export type DayCondition = "wave" | "calm";
+
+/** 日付ごとの任意の記録。調子の未入力は null。 */
+export interface DayNote {
+  date: string;
+  note: string;
+  condition: DayCondition | null;
+}
+
+/** Supabase から読み込むデータの全体 */
 export interface DB {
   items: Item[];
   steps: Step[];
   doneLogs: DoneLog[];
+  dayNotes: DayNote[];
 }
 
 export const emptyDB: DB = {
   items: [],
   steps: [],
   doneLogs: [],
+  dayNotes: [],
 };

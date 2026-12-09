@@ -12,6 +12,8 @@ import {
   type Bucket,
   type Step,
   type DoneLog,
+  type DayNote,
+  type DayCondition,
 } from "./types";
 import { seedDB } from "./seed";
 import * as remote from "./db";
@@ -58,7 +60,7 @@ export async function hydrate() {
 
 /** まだ何も無ければ、初期データをアップロードする */
 export async function seedIfEmpty() {
-  if (db.items.length > 0) return;
+  if (db.items.length || db.steps.length || db.doneLogs.length || db.dayNotes.length) return;
   const initial = seedDB();
   await remote.bulkInsert(initial);
   db = initial;
@@ -68,6 +70,8 @@ export async function seedIfEmpty() {
 /** ログアウト時にメモリを空にする */
 export function clearStore() {
   storeGeneration++;
+  daySaves.clear();
+  dayVersions.clear();
   db = structuredClone(emptyDB);
   emit();
 }
@@ -531,4 +535,50 @@ export function doneCountByDate(d: DB): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const l of d.doneLogs) counts[l.date] = (counts[l.date] ?? 0) + 1;
   return counts;
+}
+
+// 日付単位で保存を直列化し、連続タップの応答順で古い値が残るのを防ぐ。
+const daySaves = new Map<string, { tail: Promise<boolean>; confirmed: DayNote | undefined }>();
+const dayVersions = new Map<string, number>();
+
+export function updateDayNote(date: string, patch: Partial<Pick<DayNote, "note" | "condition">>): Promise<boolean> {
+  const previous = db.dayNotes.find((entry) => entry.date === date);
+  const next: DayNote = { date, note: "", condition: null, ...previous, ...patch };
+  const generation = storeGeneration;
+  const version = (dayVersions.get(date) ?? 0) + 1;
+  dayVersions.set(date, version);
+  optimistic((d) => { d.dayNotes = [...d.dayNotes.filter((entry) => entry.date !== date), next]; });
+  const queue = daySaves.get(date) ?? { tail: Promise.resolve(true), confirmed: previous };
+  const saving = queue.tail.then(async () => {
+    if (generation !== storeGeneration) return false;
+    const ok = await remote.saveDayNote(next);
+    if (ok) queue.confirmed = next;
+    if (!ok && generation === storeGeneration && dayVersions.get(date) === version) {
+      optimistic((d) => {
+        d.dayNotes = d.dayNotes.filter((entry) => entry.date !== date);
+        if (queue.confirmed) d.dayNotes.push(queue.confirmed);
+      });
+    }
+    return ok;
+  });
+  queue.tail = saving;
+  daySaves.set(date, queue);
+  void saving.finally(() => { if (daySaves.get(date) === queue && queue.tail === saving) daySaves.delete(date); });
+  return saving;
+}
+
+export function toggleDayCondition(date: string, condition: DayCondition): Promise<boolean> {
+  const current = db.dayNotes.find((entry) => entry.date === date)?.condition;
+  return updateDayNote(date, { condition: current === condition ? null : condition });
+}
+
+/** タスクを作らず、選んだ日にできたことを追記する。既存の完了ログと同じ形式。 */
+export async function addDoneLog(date: string, input: string): Promise<boolean> {
+  const { title, tag } = parseTag(input);
+  if (!title) return false;
+  const log: DoneLog = { id: uid(), date, refType: "item", refId: uid(), title, tag, doneAt: now() };
+  const generation = storeGeneration;
+  if (!await remote.insertLog(log) || generation !== storeGeneration) return false;
+  optimistic((d) => d.doneLogs.push(log));
+  return true;
 }

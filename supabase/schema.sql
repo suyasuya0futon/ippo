@@ -63,6 +63,7 @@ create table if not exists ippo.day_notes (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   date date not null,
   note text not null default '',
+  condition text check (condition in ('wave', 'calm')),
   unique (user_id, date)
 );
 
