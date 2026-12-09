@@ -37,6 +37,12 @@ async function fill(element: HTMLInputElement | HTMLTextAreaElement | null, valu
 function button(text: string) { return [...container.querySelectorAll("button")].find((value) => value.textContent === text) ?? null; }
 
 describe("調子投稿の画面操作", () => {
+  it("編集画面を開くと、保存済みのステータスにフォーカスする", async () => {
+    await act(async () => root.render(<MoodEntryEditor entry={{ ...entry, condition: "coping", recordedAt: null }} onClose={vi.fn()} onSaved={vi.fn()} />));
+    const selected = container.querySelector<HTMLButtonElement>('[aria-label="耐えてる"]');
+    expect(selected!.getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(selected);
+  });
   it("同じボタンを2回押しても投稿し、ひとことは後から開く", async () => {
     const onEdit = vi.fn();
     state.post.mockImplementation(async (condition, date) => {

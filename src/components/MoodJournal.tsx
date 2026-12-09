@@ -93,7 +93,10 @@ export function MoodEntryEditor({ entry, onClose, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    dialog.current?.showModal();
+    dialog.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
+  }, []);
   async function save() {
     const unchanged = date === entry.date && time === (entry.recordedAt ? localTime(entry.recordedAt) : "");
     const recordedAt = unchanged ? entry.recordedAt : time ? moodTimestamp(date, time) : null;
