@@ -3,7 +3,8 @@ import { todayStr, toggleDayCondition, updateDayNote, useStore } from "../store"
 import { TagChip } from "../components/TagChip";
 import { getTagStyle } from "../tagColors";
 import { sortTagsByUsage } from "../tags";
-import { monthCells, moveMonth } from "../doneBook";
+import { conditionLabel, DAY_CONDITIONS, monthCells, moveMonth } from "../doneBook";
+import { DayConditionIcon } from "../components/DayConditionIcon";
 import type { DayNote } from "../types";
 
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
@@ -86,25 +87,34 @@ export default function DoneBookScreen() {
             return (
               <button key={date} className={`donebook-cell${date === selected ? " donebook-cell--selected" : ""}${date === today ? " donebook-cell--today" : ""}`}
                 aria-pressed={date === selected} aria-current={date === today ? "date" : undefined}
-                aria-label={`${formatJpDate(date)}${condition === "wave" ? "、波が激しい" : condition === "calm" ? "、おだやか" : "、調子の記録なし"}${note?.note ? "、ひとことあり" : ""}${count ? `、できたこと${count}件` : ""}`}
+                aria-label={`${formatJpDate(date)}${condition ? `、${conditionLabel(condition)}` : "、調子の記録なし"}${note?.note ? "、ひとことあり" : ""}${count ? `、できたこと${count}件` : ""}`}
                 onClick={() => setSelected(date)}>
                 <span>{Number(date.slice(-2))}</span>
-                <span className="donebook-mark" aria-hidden="true">{condition === "wave" ? "〜" : condition === "calm" ? "○" : ""}</span>
+                <span className="donebook-mark" aria-hidden="true">{condition && <DayConditionIcon condition={condition} />}</span>
                 <span className="donebook-cell-meta" aria-hidden="true">{note?.note ? "ひとこと" : ""}{note?.note && count > 0 ? " / " : ""}{count > 0 ? `${count}件` : ""}</span>
               </button>
             );
           })}
         </div>
-        <p className="donebook-hint">{"〜 波が激しい　 ○ おだやか　 印なし 未記録"}</p>
+        <div className="donebook-legend">
+          {DAY_CONDITIONS.map(({ value, label }) => <span key={value}>
+            <DayConditionIcon condition={value} />{label}
+          </span>)}
+        </div>
+        <p className="donebook-hint">印なしは未記録です。</p>
       </section>
 
       <section className="donebook-day" aria-label="選択日の記録">
         <h3 className="donebook-date">{formatJpDate(selected)}</h3>
         <div className="donebook-conditions" role="group" aria-label="この日の調子">
-          <button className={`btn ${dayNote?.condition === "wave" ? "btn--primary" : ""}`} aria-pressed={dayNote?.condition === "wave"}
-            onClick={() => void toggleDayCondition(selected, "wave")}>〜 波が激しい</button>
-          <button className={`btn ${dayNote?.condition === "calm" ? "btn--primary" : ""}`} aria-pressed={dayNote?.condition === "calm"}
-            onClick={() => void toggleDayCondition(selected, "calm")}>○ おだやか</button>
+          {DAY_CONDITIONS.map(({ value, label }) => (
+            <button key={value} className={`btn ${dayNote?.condition === value ? "btn--primary" : ""}`}
+              aria-pressed={dayNote?.condition === value} aria-label={label} title={label}
+              onClick={() => void toggleDayCondition(selected, value)}>
+              <DayConditionIcon condition={value} />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
         <p className="donebook-hint">同じボタンをもう一度押すと、印を消せます。</p>
         <NoteEditor key={`note-${selected}`} date={selected} note={dayNote?.note ?? ""} draft={drafts[selected]}

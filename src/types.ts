@@ -91,7 +91,7 @@ export interface KeepNote {
   attachments: KeepAttachment[];
 }
 
-export type DayCondition = "wave" | "calm";
+export type DayCondition = "danger" | "wave" | "coping" | "calm" | "energetic";
 
 /** 日付ごとの任意の記録。調子の未入力は null。 */
 export interface DayNote {

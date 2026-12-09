@@ -3,7 +3,7 @@ vi.mock("react", () => ({ useSyncExternalStore: (_subscribe: unknown, getSnapsho
 vi.mock("./db", () => ({ saveDayNote: vi.fn(), insertLog: vi.fn(), fetchAll: vi.fn(), bulkInsert: vi.fn() }));
 import * as remote from "./db";
 import { clearStore, hydrate, seedIfEmpty, toggleDayCondition, updateDayNote, useStore } from "./store";
-import { emptyDB, type DB } from "./types";
+import { emptyDB, type DB, type DayCondition } from "./types";
 
 const date = "2026-01-02";
 beforeEach(() => {
@@ -14,6 +14,14 @@ beforeEach(() => {
 });
 
 describe("できた帳の保存", () => {
+  it.each<DayCondition>(["danger", "wave", "coping", "calm", "energetic"])("5段階の %s を記録・解除し、メモを保持する", async (condition) => {
+    await updateDayNote(date, { note: "その日のメモ" });
+    await toggleDayCondition(date, condition);
+    expect(remote.saveDayNote).toHaveBeenLastCalledWith({ date, note: "その日のメモ", condition });
+    expect(useStore().dayNotes[0].condition).toBe(condition);
+    await toggleDayCondition(date, condition);
+    expect(useStore().dayNotes[0]).toEqual({ date, note: "その日のメモ", condition: null });
+  });
   it("過去の日の調子を切り替え・解除し、ひとことを保持する", async () => {
     await updateDayNote(date, { note: "ゆっくり休んだ" });
     await toggleDayCondition(date, "wave");

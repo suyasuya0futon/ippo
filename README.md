@@ -49,6 +49,12 @@ IPPO のテーブルは `ippo` スキーマに作ります。
 
 現在の migration:
 
+- `supabase/migrations/20261209000000_expand_day_conditions.sql`
+  - 調子を「危険・波が激しい・耐えれてる・おだやか・元気」の5段階へ拡張します。
+  - 上記の順に、爆発・ギザギザ・細かい波・横線・きらめき付き横線のSVGで表示します。
+  - 既存環境では `20261208000000_add_day_condition.sql` の後、アプリ更新前に実行してください。
+  - 既存の調子・メモ・完了履歴は保持します。
+
 - `supabase/migrations/20261208000000_add_day_condition.sql`
   - できた帳の月別カレンダー用に `day_notes.condition` を追加します。
   - 既存環境ではアプリ更新前に実行してください。既存のメモ・完了履歴は保持します。
