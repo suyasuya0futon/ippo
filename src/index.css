@@ -1004,6 +1004,8 @@ select {
   cursor: pointer;
 }
 .donebook-cell--today > span:first-child { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+.donebook-day-number { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; }
+.donebook-day-number--noted { background: #d4e4ef; color: #3e627a; }
 .donebook-cell--selected { border-color: #5b7d93; background: #fff; box-shadow: inset 0 0 0 1px #5b7d93; }
 .donebook-mark { display: flex; align-items: center; justify-content: center; width: 100%; height: 28px; color: #5b7d93; }
 .day-condition-icon { display: block; flex-shrink: 0; width: 40px; max-width: 100%; height: 28px; }

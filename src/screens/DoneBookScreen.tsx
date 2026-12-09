@@ -89,9 +89,9 @@ export default function DoneBookScreen() {
                 aria-pressed={date === selected} aria-current={date === today ? "date" : undefined}
                 aria-label={`${formatJpDate(date)}${condition ? `、${conditionLabel(condition)}` : "、調子の記録なし"}${note?.note ? "、ひとことあり" : ""}${count ? `、できたこと${count}件` : ""}`}
                 onClick={() => setSelected(date)}>
-                <span>{Number(date.slice(-2))}</span>
+                <span className={`donebook-day-number${note?.note ? " donebook-day-number--noted" : ""}`}>{Number(date.slice(-2))}</span>
                 <span className="donebook-mark" aria-hidden="true">{condition && <DayConditionIcon condition={condition} />}</span>
-                <span className="donebook-cell-meta" aria-hidden="true">{note?.note ? "ひとこと" : ""}{note?.note && count > 0 ? " / " : ""}{count > 0 ? `${count}件` : ""}</span>
+                <span className="donebook-cell-meta" aria-hidden="true">{count > 0 ? `${count}件` : ""}</span>
               </button>
             );
           })}
