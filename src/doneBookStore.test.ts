@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("react", () => ({ useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot() }));
 vi.mock("./db", () => ({ saveDayNote: vi.fn(), insertLog: vi.fn(), fetchAll: vi.fn(), bulkInsert: vi.fn() }));
 import * as remote from "./db";
-import { addDoneLog, clearStore, hydrate, seedIfEmpty, toggleDayCondition, updateDayNote, useStore } from "./store";
+import { clearStore, hydrate, seedIfEmpty, toggleDayCondition, updateDayNote, useStore } from "./store";
 import { emptyDB, type DB } from "./types";
 
 const date = "2026-01-02";
@@ -69,14 +69,6 @@ describe("できた帳の保存", () => {
     clearStore();
     await hydrate();
     expect(useStore().dayNotes[0]).toEqual({ date, note: "以前のメモ", condition: "wave" });
-  });
-  it("選択日にできたことを追記し、書込み失敗時は追加しない", async () => {
-    expect(await addDoneLog(date, "散歩した #健康")).toBe(true);
-    expect(useStore().doneLogs[0]).toMatchObject({ date, title: "散歩した", tag: "健康", refType: "item" });
-    vi.mocked(remote.insertLog).mockResolvedValue(false);
-    expect(await addDoneLog(date, "失敗")).toBe(false);
-    expect(useStore().doneLogs).toHaveLength(1);
-    expect(await addDoneLog(date, "  ")).toBe(false);
   });
   it("ログアウト後に保留中の記録を復元・送信しない", async () => {
     let finish!: (ok: boolean) => void;

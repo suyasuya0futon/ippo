@@ -571,14 +571,3 @@ export function toggleDayCondition(date: string, condition: DayCondition): Promi
   const current = db.dayNotes.find((entry) => entry.date === date)?.condition;
   return updateDayNote(date, { condition: current === condition ? null : condition });
 }
-
-/** タスクを作らず、選んだ日にできたことを追記する。既存の完了ログと同じ形式。 */
-export async function addDoneLog(date: string, input: string): Promise<boolean> {
-  const { title, tag } = parseTag(input);
-  if (!title) return false;
-  const log: DoneLog = { id: uid(), date, refType: "item", refId: uid(), title, tag, doneAt: now() };
-  const generation = storeGeneration;
-  if (!await remote.insertLog(log) || generation !== storeGeneration) return false;
-  optimistic((d) => d.doneLogs.push(log));
-  return true;
-}

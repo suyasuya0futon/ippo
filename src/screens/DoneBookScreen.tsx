@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { addDoneLog, todayStr, toggleDayCondition, updateDayNote, useStore } from "../store";
+import { todayStr, toggleDayCondition, updateDayNote, useStore } from "../store";
 import { TagChip } from "../components/TagChip";
 import { getTagStyle } from "../tagColors";
 import { sortTagsByUsage } from "../tags";
@@ -40,27 +40,6 @@ function NoteEditor({ date, note, draft, onDraft }: {
       <div className="donebook-actions">
         <span className="donebook-hint" role="status">{saving ? "保存中…" : draft !== undefined && draft !== note ? "未保存" : message}</span>
         <button className="btn btn--small" disabled={saving || draft === undefined} type="submit">ひとことを保存</button>
-      </div>
-    </form>
-  );
-}
-
-function DoneInput({ date }: { date: string }) {
-  const [text, setText] = useState("");
-  const [saving, setSaving] = useState(false);
-  return (
-    <form className="donebook-add" onSubmit={async (event) => {
-      event.preventDefault();
-      setSaving(true);
-      if (await addDoneLog(date, text)) setText("");
-      setSaving(false);
-    }}>
-      <label className="donebook-label" htmlFor="done-input">できたことを追加</label>
-      <div className="donebook-actions">
-        <input id="done-input" type="text" value={text} disabled={saving}
-          placeholder="小さなことでも。#タグ も使えます"
-          onChange={(event) => setText(event.target.value)} />
-        <button className="btn btn--primary btn--small" type="submit" disabled={saving || !text.trim()}>{saving ? "保存中…" : "追加"}</button>
       </div>
     </form>
   );
@@ -128,7 +107,7 @@ export default function DoneBookScreen() {
             onClick={() => void toggleDayCondition(selected, "calm")}>○ おだやか</button>
         </div>
         <p className="donebook-hint">同じボタンをもう一度押すと、印を消せます。</p>
-        <NoteEditor key={selected} date={selected} note={dayNote?.note ?? ""} draft={drafts[selected]}
+        <NoteEditor key={`note-${selected}`} date={selected} note={dayNote?.note ?? ""} draft={drafts[selected]}
           onDraft={(value) => setDrafts((current) => ({ ...current, [selected]: value }))} />
         <h4 className="donebook-label">できたこと</h4>
         {tags.length > 0 && (
@@ -143,7 +122,6 @@ export default function DoneBookScreen() {
           <span className="donebook-time">{formatTime(log.doneAt)}</span>
           <span className="donebook-entry-title"><TagChip tag={log.tag} />{log.title}</span>
         </div>)}
-        <DoneInput key={selected} date={selected} />
       </section>
     </div>
   );
