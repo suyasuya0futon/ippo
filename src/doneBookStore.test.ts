@@ -13,7 +13,7 @@ beforeEach(() => {
   vi.mocked(remote.insertLog).mockResolvedValue(true);
 });
 
-describe("できた帳の保存", () => {
+describe("きろく帳の保存", () => {
   it.each<DayCondition>(["danger", "wave", "coping", "calm", "energetic"])("5段階の %s を記録・解除し、メモを保持する", async (condition) => {
     await updateDayNote(date, { note: "その日のメモ" });
     await toggleDayCondition(date, condition);

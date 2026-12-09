@@ -69,7 +69,7 @@ export default function DoneBookScreen() {
 
   return (
     <div className="donebook">
-      <section className="donebook-calendar" aria-label="できた帳の月別カレンダー">
+      <section className="donebook-calendar" aria-label="きろく帳の月別カレンダー">
         <div className="donebook-month">
           <button className="btn" aria-label="前の月" onClick={() => setSelected(moveMonth(selected, -1))}>‹</button>
           <h2 aria-live="polite">{year}年{month}月</h2>

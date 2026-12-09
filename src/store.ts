@@ -503,8 +503,8 @@ export function deleteStep(stepId: string) {
   void remote.deleteStepRow(stepId);
 }
 
-// 手順の✓は done フラグだけを更新する（できた帳には載せない＝親タスクを遂行するための足場なので）。
-// チェック状態は steps テーブルに保存されるので、できた帳ログは作らない。
+// 手順の✓は done フラグだけを更新する（きろく帳には載せない＝親タスクを遂行するための足場なので）。
+// チェック状態は steps テーブルに保存されるので、きろく帳ログは作らない。
 export function toggleStep(stepId: string) {
   const s = db.steps.find((x) => x.id === stepId);
   if (!s) return;

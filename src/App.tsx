@@ -49,7 +49,7 @@ function ClockIcon() {
   );
 }
 
-// できた帳：本（記録に残す）
+// きろく帳：本（記録に残す）
 function BookIcon() {
   return (
     <svg {...tabSvg}>
@@ -70,7 +70,7 @@ function KeepIcon() {
 const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: "today", label: "今日やる", icon: <SproutIcon /> },
   { key: "future", label: "今後やる", icon: <ClockIcon /> },
-  { key: "donebook", label: "できた帳", icon: <BookIcon /> },
+  { key: "donebook", label: "きろく帳", icon: <BookIcon /> },
   { key: "keep", label: "Keep", icon: <KeepIcon /> },
 ];
 

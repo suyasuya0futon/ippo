@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dateKey, monthCells, moveMonth } from "./doneBook";
 
-describe("できた帳のカレンダー", () => {
+describe("きろく帳のカレンダー", () => {
   it("年をまたぎ、月末は移動先の末日に収める", () => {
     expect(moveMonth("2026-12-31", 1)).toBe("2027-01-31");
     expect(moveMonth("2026-01-31", 1)).toBe("2026-02-28");

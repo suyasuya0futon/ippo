@@ -6,7 +6,7 @@ import { fetchAll, saveDayNote } from "./db";
 
 beforeEach(() => { vi.resetAllMocks(); });
 
-describe("できた帳の Supabase 保存", () => {
+describe("きろく帳の Supabase 保存", () => {
   it("以前のメモを調子未記録として読み込み、古い完了ログも保持する", async () => {
     mock.from.mockImplementation((table: string) => ({
       select: () => ({ order: () => ({ range: async () => ({ error: null, data:

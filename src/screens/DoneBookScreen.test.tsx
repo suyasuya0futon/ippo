@@ -15,7 +15,7 @@ beforeEach(() => {
   state.db.doneLogs.push({ id: "old", date: "2026-12-09", refId: "removed-task", refType: "item", title: "以前の完了履歴", tag: null, doneAt: "2026-12-09T00:00:00Z" });
 });
 
-describe("できた帳の表示", () => {
+describe("きろく帳の表示", () => {
   it.each<[DayCondition, string]>([
     ["danger", "危険"], ["wave", "波が激しい"], ["coping", "耐えれてる"], ["calm", "おだやか"], ["energetic", "元気"],
   ])("%s をカレンダーのSVGと読み上げラベルで表示する", (condition, label) => {

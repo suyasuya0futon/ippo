@@ -49,7 +49,7 @@ export interface Step {
 
 /**
  * できたことの記録。
- * title と tag をコピーして持つので、元のアイテムを消してもできた帳には残り続ける。
+ * title と tag をコピーして持つので、元のアイテムを消してもきろく帳には残り続ける。
  */
 export interface DoneLog {
   id: ID;
