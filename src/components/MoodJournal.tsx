@@ -31,7 +31,7 @@ export function MoodPost({ date, onEdit }: { date: string; onEdit: (id: string) 
     else setError("保存できませんでした。もう一度お試しください。");
   }
   return <div className="mood-post">
-    <p className="donebook-label">いまの調子を残す</p>
+    <p className="donebook-label">調子を記録する</p>
     <ConditionButtons disabled={saving} onSelect={(condition) => void post(condition)} />
     <p className="donebook-hint">押すと1件投稿します。同じ調子も何度でも残せます。</p>
     {date !== dateKey(new Date()) && <p className="donebook-hint">選んだ日付と現在の時刻で記録します。時刻はあとから変更できます。</p>}
