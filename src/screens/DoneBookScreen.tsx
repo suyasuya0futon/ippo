@@ -52,7 +52,6 @@ export default function DoneBookScreen() {
           <button className="btn" aria-label="次の月" onClick={() => setSelected(moveMonth(selected, 1))}>›</button>
           <button className="btn btn--small" onClick={() => setSelected(today)}>今日</button>
         </div>
-        <p className="donebook-hint">気になった日だけ、印をつけておけます。</p>
         <div className="donebook-grid">
           {DOW.map((day) => <span className="donebook-weekday" key={day}>{day}</span>)}
           {monthCells(selected).map((date, index) => {
